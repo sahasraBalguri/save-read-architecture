@@ -1,0 +1,39 @@
+flowchart TD
+  subgraph UI[UI Layer]
+    UserAction[User performs offline action]
+  end
+
+  subgraph State[State Layer]
+    Store[Normalized client store]
+    Selectors[Derived selectors]
+  end
+
+  subgraph Domain[Domain Layer]
+    UseCases[Use case services]
+  end
+
+  subgraph Data[Data Layer]
+    LocalRepo[Local persistence repository]
+    Outbox[Durable outbox queue]
+  end
+
+  subgraph Network[Networking Layer]
+    Connectivity[Network connectivity]
+    SyncJob[Background sync scheduler]
+  end
+
+  UserAction -->|dispatch| Store
+  Store -->|update local state| LocalRepo
+  Store -->|notify UI| Selectors
+  Selectors -->|render| UserAction
+  Store -->|enqueue offline op| Outbox
+  LocalRepo -->|persist state| Store
+  Connectivity -->|offline| SyncJob
+  SyncJob -.->|waiting for network| Outbox
+  Outbox -->|queued until online| LocalRepo
+
+  style UI fill:#f9f,stroke:#333,stroke-width:1px
+  style State fill:#bbf,stroke:#333,stroke-width:1px
+  style Domain fill:#bfb,stroke:#333,stroke-width:1px
+  style Data fill:#ffd,stroke:#333,stroke-width:1px
+  style Network fill:#dfd,stroke:#333,stroke-width:1px

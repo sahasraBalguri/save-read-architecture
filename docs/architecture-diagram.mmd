@@ -1,9 +1,53 @@
 flowchart TD
-    A[User taps Read offline] --> B[UI state update]
-    B --> C[Local persistence write]
-    C --> D[Outbox append]
-    D --> E[Sync when network returns]
-    E --> F[Reconcile with server snapshot]
-    F --> G[Resolve conflict]
-    G --> H[Persist merged state]
-    H --> I[Clear outbox item]
+  subgraph UI[UI Layer]
+    UIApp[React / React Native / Web]
+  end
+
+  subgraph State[State Layer]
+    Store[Normalized client store]
+    Selectors[Derived selectors]
+  end
+
+  subgraph Domain[Domain Layer]
+    UseCases[Use case services]
+    SyncEngine[LocalSyncEngine / Outbox sync]
+  end
+
+  subgraph Data[Data Layer]
+    LocalRepo[Local persistence repository]
+    Outbox[Durable outbox queue]
+    RemoteApi[Remote sync API]
+  end
+
+  subgraph Network[Networking Layer]
+    Connectivity[Network connectivity]
+    SyncJob[Background sync scheduler]
+    LiveUpdates[WebSocket / SSE stream]
+  end
+
+  UIApp -->|user action| Store
+  Store -->|state update| Selectors
+  Selectors -->|render model| UIApp
+  Store -->|triggers| UseCases
+  UseCases -->|writes| LocalRepo
+  UseCases -->|enqueues| Outbox
+  LocalRepo -->|state persistence| Store
+  Outbox -->|pending operations| SyncEngine
+  SyncEngine -->|sync request| RemoteApi
+  RemoteApi -->|server snapshot| SyncEngine
+  SyncEngine -->|reconciles| LocalRepo
+  LocalRepo -->|local-first reads| UIApp
+  Connectivity -->|online event| SyncJob
+  SyncJob -->|drain outbox| SyncEngine
+  LiveUpdates -->|push updates| LocalRepo
+
+  style UI fill:#bbf,stroke:#333,stroke-width:1px
+  style State fill:#bbf,stroke:#333,stroke-width:1px
+  style Domain fill:#bfb,stroke:#333,stroke-width:1px
+  style Data fill:#ffd,stroke:#333,stroke-width:1px
+  style Network fill:#dfd,stroke:#333,stroke-width:1px
+  style UI fill:#bbf,stroke:#333,stroke-width:1px
+  style State fill:#bbf,stroke:#333,stroke-width:1px
+  style Domain fill:#bfb,stroke:#333,stroke-width:1px
+  style Data fill:#ffd,stroke:#333,stroke-width:1px
+  style Network fill:#dfd,stroke:#333,stroke-width:1px
