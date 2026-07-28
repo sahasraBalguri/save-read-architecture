@@ -1,0 +1,9 @@
+flowchart TD
+    A[User taps Read offline] --> B[UI state update]
+    B --> C[Local persistence write]
+    C --> D[Outbox append]
+    D --> E[Sync when network returns]
+    E --> F[Reconcile with server snapshot]
+    F --> G[Resolve conflict]
+    G --> H[Persist merged state]
+    H --> I[Clear outbox item]
